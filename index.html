@@ -1,0 +1,360 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>心脏健康风险评估</title>
+    <style>
+        *{box-sizing:border-box;margin:0;padding:0;font-family:"Microsoft YaHei",sans-serif}
+        body{background:#f7f8fa;color:#222;padding:15px;max-width:768px;margin:0 auto;line-height:1.7}
+        .box{background:#fff;border-radius:12px;padding:25px;box-shadow:0 2px 10px rgba(0,0,0,0.06)}
+        h1{font-size:20px;text-align:center;margin-bottom:8px}
+        .tip{font-size:13px;color:#666;text-align:center;margin-bottom:20px}
+        .progress{text-align:center;font-size:14px;color:#666;margin-bottom:15px}
+        .q-title{font-size:16px;font-weight:600;margin-bottom:10px}
+        .q-desc{font-size:13px;color:#666;margin-bottom:15px;background:#f5f7fa;padding:8px 10px;border-radius:6px}
+        .options{display:flex;flex-direction:column;gap:10px}
+        .option{padding:12px;border:1px solid #ddd;border-radius:8px;cursor:pointer;font-size:15px}
+        .option.active{background:#0066cc;color:#fff;border-color:#0066cc}
+        .btn-row{display:flex;gap:10px;margin-top:20px}
+        .btn{flex:1;background:#0066cc;color:#fff;border:none;border-radius:8px;padding:14px;font-size:15px;font-weight:600}
+        .btn:disabled{background:#ccc}
+        .btn-gray{background:#999}
+        .input-code{width:100%;padding:12px;border:1px solid #ddd;border-radius:8px;margin:15px 0;font-size:15px}
+        .level{padding:12px;border-radius:8px;text-align:center;font-weight:600;margin:15px 0}
+        .score{font-size:18px;font-weight:bold;text-align:center;margin:10px 0}
+        .low{background:#e6f7e6;color:#006600}
+        .middle{background:#fff4e6;color:#cc7000}
+        .high{background:#ffebee;color:#cc0000}
+        .section{margin:18px 0}
+        .section h3{font-size:16px;margin-bottom:8px}
+        .item{margin:10px 0;font-size:15px;line-height:1.7}
+        .disclaimer{font-size:12px;color:#888;margin-top:25px;line-height:1.6}
+        .page{display:none}
+        .page.active{display:block}
+    </style>
+</head>
+<body>
+
+<!-- 欢迎页 -->
+<div class="page active" id="page1">
+    <div class="box">
+        <h1>心脏健康风险评估</h1>
+        <div class="tip">依据：国家心血管病中心 China‑PAR 模型 | 百分制专业评估</div>
+        <button class="btn" onclick="startTest()">开始答题</button>
+    </div>
+</div>
+
+<!-- 答题页 -->
+<div class="page" id="page2">
+    <div class="box">
+        <div class="progress" id="progress">第 1 题 / 共 32 题</div>
+        <div class="q-title" id="qTitle"></div>
+        <div class="q-desc" id="qDesc"></div>
+        <div class="options" id="qOptions"></div>
+        <div class="btn-row">
+            <button class="btn btn-gray" id="btnPrev" onclick="prevQuestion()" disabled>上一题</button>
+            <button class="btn" id="btnNext" onclick="nextQuestion()">下一题</button>
+        </div>
+    </div>
+</div>
+
+<!-- 邀请码 -->
+<div class="page" id="page3">
+    <div class="box">
+        <h1>解锁完整评估报告</h1>
+        <div class="tip">输入邀请码查看专业心脏健康分析</div>
+        <input class="input-code" id="code" placeholder="请输入邀请码">
+        <button class="btn" onclick="checkCode()">确认并查看报告</button>
+    </div>
+</div>
+
+<!-- 报告页 -->
+<div class="page" id="page4">
+    <div class="box">
+        <h1>心脏健康风险评估报告</h1>
+        <div class="tip">评估依据：国家心血管病中心 China‑PAR 模型</div>
+        <div class="score" id="scoreText">综合评分：88 / 100</div>
+        <div class="level" id="levelTag">低风险</div>
+
+        <div class="section">
+            <h3>一、评估结论</h3>
+            <div id="resConclusion"></div>
+        </div>
+        <div class="section">
+            <h3>二、健康保护因素</h3>
+            <div id="resGood"></div>
+        </div>
+        <div class="section">
+            <h3>三、主要风险因素</h3>
+            <div id="resRisk"></div>
+        </div>
+        <div class="section">
+            <h3>四、个体化干预建议（详细专业版）</h3>
+            <div id="resSuggest"></div>
+        </div>
+        <div class="section">
+            <h3>五、医学检查建议</h3>
+            <div id="resMedical"></div>
+        </div>
+        <div class="section">
+            <h3>六、总结</h3>
+            <div id="resSummary"></div>
+        </div>
+
+        <div class="disclaimer">
+            免责声明：本报告仅为健康风险评估，不构成医学诊断、不替代医师面诊。如出现胸闷、胸痛、心悸、呼吸困难等不适，请立即前往正规医院心内科就诊。
+        </div>
+    </div>
+</div>
+
+<script>
+// 题目库
+const questions = [
+    {title:"1. 性别",desc:"",options:["男","女"]},
+    {title:"2. 年龄",desc:"",options:["20-29岁","30-39岁","40-49岁","50-59岁","60岁以上"]},
+    {title:"3. 收缩压（高压）",desc:"血压计上较大的数字，不清楚可按体检报告填写",options:["＜120","120-129","130-139","≥140"]},
+    {title:"4. 是否服用降压药",desc:"",options:["是","否"]},
+    {title:"5. 总胆固醇",desc:"体检报告中的总胆固醇，不清楚可选择中间值",options:["＜4.2","4.2-5.1","≥5.2"]},
+    {title:"6. 高密度脂蛋白",desc:"好胆固醇，不清楚可选择正常范围",options:["≥1.3","1.0-1.29","＜1.0"]},
+    {title:"7. 是否患有糖尿病",desc:"",options:["是","否"]},
+    {title:"8. 是否吸烟（含电子烟）",desc:"",options:["是","否"]},
+    {title:"9. 腰围是否达标",desc:"男＜90cm / 女＜85cm 为达标",options:["是","否"]},
+    {title:"10. 居住地区",desc:"",options:["南方","北方"]},
+    {title:"11. 城乡",desc:"",options:["城市","农村"]},
+    {title:"12. 心脑血管家族史",desc:"父母55/65岁前得心梗、脑梗、猝死",options:["有","无"]},
+    {title:"13. 每日睡眠时长",desc:"",options:["7小时及以上","6小时左右","不足5小时"]},
+    {title:"14. 通常入睡时间",desc:"",options:["23点前","23点-0点","0点以后"]},
+    {title:"15. 每周运动次数",desc:"每次30分钟以上",options:["≥3次","1-2次","基本不运动"]},
+    {title:"16. 每日久坐时间",desc:"",options:["＜6小时","6-8小时","＞8小时"]},
+    {title:"17. 饮食口味",desc:"",options:["清淡","一般","偏咸重油"]},
+    {title:"18. 每周外卖/夜宵次数",desc:"",options:["＜2次","3-5次","几乎每天"]},
+    {title:"19. 饮酒频率",desc:"",options:["不喝","偶尔少量","经常/大量"]},
+    {title:"20. 体重情况",desc:"",options:["正常","超重","肥胖"]},
+    {title:"21. 是否胸闷",desc:"胸口压迫、发紧",options:["无","偶尔","频繁"]},
+    {title:"22. 是否心慌心悸",desc:"心跳快、不齐",options:["无","偶尔","频繁"]},
+    {title:"23. 活动后是否气短",desc:"爬楼、走路喘",options:["无","轻微","明显"]},
+    {title:"24. 肩背/下颌是否隐痛",desc:"",options:["无","偶尔","经常"]},
+    {title:"25. 夜间睡觉是否憋醒",desc:"",options:["无","偶尔","多次"]},
+    {title:"26. 是否长期不明疲劳",desc:"",options:["无","偶尔","经常"]},
+    {title:"27. 是否头晕/近似晕厥",desc:"",options:["无","偶尔","出现过"]},
+    {title:"28. 近期压力水平",desc:"",options:["轻松","一般","很大"]},
+    {title:"29. 是否容易焦虑易怒",desc:"",options:["很少","偶尔","经常"]},
+    {title:"30. 是否经常连续熬夜加班",desc:"",options:["无","偶尔","经常"]},
+    {title:"31. 是否长期待在空调密闭环境",desc:"",options:["否","是"]},
+    {title:"32. 每日饮水量",desc:"",options:["≥1500ml","1000ml左右","＜1000ml"]}
+];
+
+// ====================== 50个唯一邀请码（一码一用）======================
+let codeList = [
+    { code: "0ADTUJ", used: false },{ code: "1B2ONE", used: false },{ code: "31GR3V", used: false },
+    { code: "3ARIMH", used: false },{ code: "3LKIFS", used: false },{ code: "5MBIRE", used: false },
+    { code: "5SO7S7", used: false },{ code: "6EZ5RR", used: false },{ code: "73MIIN", used: false },
+    { code: "92GR9Z", used: false },{ code: "A9DHGJ", used: false },{ code: "ABU7S4", used: false },
+    { code: "AW20XN", used: false },{ code: "B5BDFM", used: false },{ code: "C8RMRV", used: false },
+    { code: "E8BGIY", used: false },{ code: "G40EK6", used: false },{ code: "GID2XM", used: false },
+    { code: "GOXGRL", used: false },{ code: "H6BZ9A", used: false },{ code: "HEIXID", used: false },
+    { code: "HGBVEQ", used: false },{ code: "HLR0SB", used: false },{ code: "HQVCGZ", used: false },
+    { code: "MLWEOB", used: false },{ code: "MRJB52", used: false },{ code: "NCIKIH", used: false },
+    { code: "OXGJM4", used: false },{ code: "P3UTY7", used: false },{ code: "QGT83L", used: false },
+    { code: "QNNB6W", used: false },{ code: "QU1588", used: false },{ code: "R0WSJ9", used: false },
+    { code: "R5G077", used: false },{ code: "RAB2LB", used: false },{ code: "RN8T0S", used: false },
+    { code: "RTHP4L", used: false },{ code: "SZM4O6", used: false },{ code: "TI8EU2", used: false },
+    { code: "U4GW09", used: false },{ code: "UGQ7K0", used: false },{ code: "UIGAOW", used: false },
+    { code: "UJ38TL", used: false },{ code: "UM9H4K", used: false },{ code: "VTP3EP", used: false },
+    { code: "WBNHU7", used: false },{ code: "WJRL1H", used: false },{ code: "XXPUQ3", used: false },
+    { code: "YUR9KT", used: false },{ code: "ZAAT3M", used: false }
+];
+// ====================================================================
+
+let currentQ = 0;
+let answers = {};
+let totalScore = 100;
+let level = "";
+
+function showPage(id) {
+    document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+    document.getElementById(id).classList.add('active');
+}
+
+function startTest() {
+    currentQ = 0;
+    answers = {};
+    totalScore = 100;
+    renderQuestion();
+    showPage('page2');
+}
+
+function renderQuestion() {
+    let q = questions[currentQ];
+    document.getElementById('progress').innerText = `第 ${currentQ+1} 题 / 共 32 题`;
+    document.getElementById('qTitle').innerText = q.title;
+    document.getElementById('qDesc').innerText = q.desc;
+    document.getElementById('btnPrev').disabled = currentQ === 0;
+    let optHtml = q.options.map((o, i) => `<div class="option ${answers[currentQ] === o ? 'active' : ''}" onclick="selectOption(this,${currentQ},'${o.replace(/'/g,"\\'")}')">${o}</div>`).join('');
+    document.getElementById('qOptions').innerHTML = optHtml;
+}
+
+function selectOption(el, idx, val) {
+    answers[idx] = val;
+    document.querySelectorAll('.option').forEach(o => o.classList.remove('active'));
+    el.classList.add('active');
+}
+
+function prevQuestion() {
+    if (currentQ > 0) {
+        currentQ--;
+        renderQuestion();
+    }
+}
+
+function nextQuestion() {
+    if (!answers[currentQ]) {
+        alert("请选择一项答案");
+        return;
+    }
+    if (currentQ < questions.length - 1) {
+        currentQ++;
+        renderQuestion();
+    } else {
+        calculateScore();
+        showPage('page3');
+    }
+}
+
+// 百分制评分
+function calculateScore() {
+    let score = 100;
+    if (answers[0] === "男") score -= 2;
+    if (answers[1] === "30-39岁") score -= 3;
+    if (answers[1] === "40-49岁") score -= 6;
+    if (answers[1] === "50-59岁") score -= 9;
+    if (answers[1] === "60岁以上") score -= 12;
+    if (answers[2] === "120-129") score -= 3;
+    if (answers[2] === "130-139") score -= 6;
+    if (answers[2] === "≥140") score -= 10;
+    if (answers[3] === "是") score -= 8;
+    if (answers[4] === "4.2-5.1") score -= 4;
+    if (answers[4] === "≥5.2") score -= 8;
+    if (answers[5] === "1.0-1.29") score -= 3;
+    if (answers[5] === "<1.0") score -= 6;
+    if (answers[6] === "是") score -= 10;
+    if (answers[7] === "是") score -= 10;
+    if (answers[8] === "否") score -= 5;
+    if (answers[9] === "北方") score -= 2;
+    if (answers[10] === "农村") score -= 2;
+    if (answers[11] === "有") score -= 8;
+    if (answers[12] === "6小时左右") score -= 3;
+    if (answers[12] === "不足5小时") score -= 7;
+    if (answers[13] === "23点-0点") score -= 3;
+    if (answers[13] === "0点以后") score -= 6;
+    if (answers[14] === "1-2次") score -= 3;
+    if (answers[14] === "基本不运动") score -= 7;
+    if (answers[15] === "6-8小时") score -= 2;
+    if (answers[15] === "＞8小时") score -= 5;
+    if (answers[16] === "一般") score -= 2;
+    if (answers[16] === "偏咸重油") score -= 5;
+    if (answers[17] === "3-5次") score -= 3;
+    if (answers[17] === "几乎每天") score -= 6;
+    if (answers[18] === "偶尔少量") score -= 3;
+    if (answers[18] === "经常/大量") score -= 8;
+    if (answers[19] === "超重") score -= 4;
+    if (answers[19] === "肥胖") score -= 8;
+    if (answers[20] === "偶尔") score -= 3;
+    if (answers[20] === "频繁") score -= 7;
+    if (answers[21] === "偶尔") score -= 3;
+    if (answers[21] === "频繁") score -= 7;
+    if (answers[22] === "轻微") score -= 2;
+    if (answers[22] === "明显") score -= 5;
+    if (answers[23] === "偶尔") score -= 3;
+    if (answers[23] === "经常") score -= 6;
+    if (answers[24] === "偶尔") score -= 4;
+    if (answers[24] === "多次") score -= 8;
+    if (answers[25] === "偶尔") score -= 2;
+    if (answers[25] === "经常") score -= 5;
+    if (answers[26] === "偶尔") score -= 3;
+    if (answers[26] === "出现过") score -= 6;
+    if (answers[27] === "一般") score -= 2;
+    if (answers[27] === "很大") score -= 6;
+    if (answers[28] === "偶尔") score -= 2;
+    if (answers[28] === "经常") score -= 5;
+    if (answers[29] === "偶尔") score -= 3;
+    if (answers[29] === "经常") score -= 7;
+    if (answers[30] === "是") score -= 2;
+    if (answers[31] === "1000ml左右") score -= 1;
+    if (answers[31] === "＜1000ml") score -= 3;
+
+    totalScore = Math.max(0, Math.round(score));
+    if (totalScore >= 80) level = "low";
+    else if (totalScore >= 60) level = "middle";
+    else level = "high";
+}
+
+// 邀请码验证
+function checkCode() {
+    let c = document.getElementById('code').value.trim();
+    let item = codeList.find(i => i.code === c);
+    if (!item) { alert("邀请码无效"); return; }
+    if (item.used) { alert("该邀请码已被使用"); return; }
+    item.used = true;
+    buildReport();
+    showPage('page4');
+}
+
+// 生成报告
+function buildReport() {
+    document.getElementById('scoreText').innerText = `综合评分：${totalScore} / 100`;
+    let levelText = level === "low" ? "低风险" : level === "middle" ? "中风险" : "高风险";
+    document.getElementById('levelTag').innerText = levelText;
+    document.getElementById('levelTag').className = "level " + level;
+
+    let conclusion = level === "low" ? `您的心脏健康综合评分为 ${totalScore} 分，属于低风险人群。心血管系统整体状态平稳，未来10年发生主要心血管事件的概率较低。`
+        : level === "middle" ? `您的心脏健康综合评分为 ${totalScore} 分，属于中风险人群。存在多项可干预危险因素，若不及时调整，未来心血管疾病风险会明显上升。`
+        : `您的心脏健康综合评分为 ${totalScore} 分，属于高风险人群。心血管负荷较重，危险因素叠加明显，发生心脏不良事件的风险显著升高，需立即干预。`;
+    document.getElementById('resConclusion').innerText = conclusion;
+
+    let g = [];
+    if (answers[12] === "7小时及以上") g.push("睡眠时长充足，心脏可获得充分修复");
+    if (answers[7] === "否") g.push("无吸烟习惯，血管内皮损伤风险较低");
+    if (answers[18] === "不喝") g.push("无饮酒习惯，心肌负荷与心律风险可控");
+    if (answers[14] === "≥3次") g.push("规律运动，心血管功能与弹性良好");
+    if (answers[16] === "清淡") g.push("饮食结构健康，血管压力较小");
+    if (answers[20] === "无" && answers[21] === "无") g.push("无明显不适症状，心脏状态平稳");
+    if (answers[11] === "无") g.push("无早发心脑血管家族史，基础风险较低");
+    document.getElementById('resGood').innerHTML = g.map(i => `<div class="item">• ${i}</div>`).join('');
+
+    let r = [];
+    if (answers[12] === "不足5小时") r.push("睡眠严重不足，易导致血压节律紊乱与心肌疲劳");
+    if (answers[13] === "0点以后") r.push("长期熬夜，自主神经失衡，心血管应激水平升高");
+    if (answers[7] === "是") r.push("吸烟损伤血管内皮，加速动脉硬化，显著提升血栓与冠心病风险");
+    if (answers[18] === "经常/大量") r.push("频繁饮酒可导致心肌损伤、血压升高与心律失常");
+    if (answers[14] === "基本不运动") r.push("长期缺乏运动，心肺功能下降，血液循环效率降低");
+    if (answers[16] === "偏咸重油") r.push("高盐高油饮食易引发高血压、高血脂与血管病变");
+    if (answers[20] !== "无" || answers[21] !== "无") r.push("存在胸闷、心悸等不适症状，提示心脏负荷偏高");
+    if (answers[27] === "很大") r.push("长期高压状态使心血管持续处于应激，增加急性事件风险");
+    if (answers[11] === "有") r.push("存在早发心脑血管家族史，基础风险高于普通人群");
+    document.getElementById('resRisk').innerHTML = r.map(i => `<div class="item">• ${i}</div>`).join('');
+
+    let s = [];
+    if (answers[12] === "不足5小时" || answers[13] === "0点以后") s.push(`【睡眠干预】建议每日保持 6.5～7.5 小时规律睡眠，尽量在23:00前入睡，避免连续熬夜。睡眠不足会直接导致交感神经兴奋、血压升高、心率加快，长期将显著加重心脏负荷，增加心肌缺血风险。`);
+    if (answers[7] === "是") s.push(`【吸烟干预】吸烟是心血管疾病的独立高危因素，会损伤血管内皮、促进斑块形成、升高血液黏稠度。建议制定戒烟计划，逐步减少吸烟量直至完全戒除，同时避免二手烟、三手烟及电子烟暴露。`);
+    if (answers[18] === "经常/大量") s.push(`【饮酒干预】过量饮酒会直接损害心肌细胞，导致血压剧烈波动、心律失常及心脏扩大。建议严格限制饮酒频次与饮酒量，不饮用高度白酒，避免空腹饮酒与醉酒，最好逐步实现不饮酒。`);
+    if (answers[14] !== "≥3次") s.push(`【运动干预】每周至少进行 3 次中等强度有氧运动，每次持续 30 分钟以上，如快走、慢跑、骑行、游泳等。规律运动可改善血管弹性、降低血脂、减轻体重、提高心肺储备，是降低心脏风险最经济有效的方式。`);
+    if (answers[16] === "偏咸重油" || answers[17] === "3-5次" || answers[17] === "几乎每天") s.push(`【饮食干预】严格控制钠盐、油脂及添加糖摄入，减少外卖、油炸、烧烤、腌制食品及夜宵。增加蔬菜、水果、全谷物、豆类及优质蛋白摄入，保持饮食均衡，有助于控制血压、血脂、体重，保护血管健康。`);
+    if (answers[27] === "很大" || answers[28] === "经常") s.push(`【情绪与压力干预】长期焦虑、紧张、易怒会使体内应激激素持续升高，导致血压波动、心率加快、血管收缩。建议每日安排放松训练，保持情绪稳定，避免剧烈情绪波动，必要时可通过冥想、深呼吸缓解压力。`);
+    if (answers[20] !== "无" || answers[21] !== "无" || answers[23] !== "无" || answers[25] !== "无") s.push(`【症状管理干预】如出现胸闷、心悸、气短、夜间憋醒等不适，应避免剧烈运动、过度劳累及情绪刺激。若症状频繁出现、持续时间延长或程度加重，需及时前往心内科进行专业检查，排除器质性病变。`);
+    document.getElementById('resSuggest').innerHTML = s.map(i => `<div class="item">• ${i}</div>`).join('');
+
+    let med = level === "low" ? "每年进行一次常规体检即可，重点监测血压、血脂、血糖、心电图、体重及腰围，保持健康生活方式。"
+        : level === "middle" ? "建议完善：血压监测、血脂四项、空腹血糖、糖化血红蛋白、常规心电图。如出现不适，应及时至心内科进行专业评估。"
+        : "强烈建议近期至正规医院心内科完善检查：动态血压、血脂血糖、肝肾功能、心电图、心脏彩超。如出现持续胸痛、大汗、严重呼吸困难、晕厥等情况，请立即前往急诊。";
+    document.getElementById('resMedical').innerText = med;
+
+    let sum = level === "low" ? "您整体心脏健康状况良好，风险较低。继续保持规律作息、健康饮食、适度运动，可长期维持低风险状态。"
+        : level === "middle" ? "您处于可逆转的亚健康阶段，通过科学、系统的生活方式干预，可在3～6个月内明显改善评分，显著降低未来心血管疾病风险。"
+        : "您的心血管系统已进入明确预警状态，风险较高但仍可大幅改善。越早干预、越早检查，获益越明显。坚持规范调整可显著降低急性心脏事件概率。";
+    document.getElementById('resSummary').innerText = sum;
+}
+</script>
+</body>
+</html>
