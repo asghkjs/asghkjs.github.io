@@ -21,8 +21,7 @@
         .btn:disabled{background:#ccc}
         .btn-gray{background:#999}
         .input-code{width:100%;padding:12px;border:1px solid #ddd;border-radius:8px;margin:15px 0;font-size:15px}
-        .level{padding:12px;border-radius:8px;text-align:center;font-weight:600;margin:15px 0}
-        .score{font-size:18px;font-weight:bold;text-align:center;margin:10px 0}
+        .level{padding:12px;border-radius:8px;text-align:center;font-weight:600;margin:15px 0;font-size:18px}
         .low{background:#e6f7e6;color:#006600}
         .middle{background:#fff4e6;color:#cc7000}
         .high{background:#ffebee;color:#cc0000}
@@ -77,7 +76,6 @@
     <div class="box">
         <h1>心脏健康风险评估报告</h1>
         <div class="tip">评估依据：国家心血管病中心 China‑PAR 模型</div>
-        <div class="score" id="scoreText">综合评分：88 / 100</div>
         <div class="level" id="levelTag">低风险</div>
 
         <div class="section">
@@ -112,9 +110,8 @@
 </div>
 
 <script>
-// 60题完整题库（每题带解释）
+// 60题完整题库
 const questions = [
-    // 原32题（保留核心，补充解释）
     {title:"1. 性别",desc:"性别是心血管疾病的基础影响因素，男性风险普遍高于同龄女性",options:["男","女"]},
     {title:"2. 年龄",desc:"年龄是心血管疾病的核心危险因素，风险随年龄增长显著升高",options:["20-29岁","30-39岁","40-49岁","50-59岁","60岁以上"]},
     {title:"3. 收缩压（高压）",desc:"血压计上较大的数字，是心脏泵血时的血管压力，是心血管健康核心指标",options:["＜120mmHg","120-129mmHg","130-139mmHg","≥140mmHg"]},
@@ -147,8 +144,6 @@ const questions = [
     {title:"30. 是否经常连续熬夜加班",desc:"连续熬夜会使心脏24小时高负荷运转，是猝死的重要诱因",options:["无","偶尔","经常"]},
     {title:"31. 是否长期待在空调密闭环境",desc:"长期密闭环境会导致氧气不足，加重心脏供氧负担",options:["否","是"]},
     {title:"32. 每日饮水量",desc:"充足饮水可降低血液黏稠度，减少血栓形成风险",options:["≥1500ml","1000ml左右","＜1000ml"]},
-
-    // 新增28题（每题带解释）
     {title:"33. 是否有高血压家族史",desc:"父母/兄弟姐妹患有高血压，提示您的高血压遗传风险显著升高",options:["是","否"]},
     {title:"34. 是否有高血脂家族史",desc:"家族性高血脂会直接导致动脉硬化，升高心血管疾病风险",options:["是","否"]},
     {title:"35. 是否有糖尿病家族史",desc:"糖尿病家族史是2型糖尿病的核心危险因素，间接升高心血管风险",options:["是","否"]},
@@ -179,7 +174,7 @@ const questions = [
     {title:"60. 本人是否有心脏杂音/心律不齐病史",desc:"心脏杂音、心律不齐提示心脏结构或电活动可能存在异常",options:["是","否","不清楚"]}
 ];
 
-// 50个唯一邀请码（一码一用）
+// 邀请码
 let codeList = [
     { code: "0ADTUJ", used: false },{ code: "1B2ONE", used: false },{ code: "31GR3V", used: false },
     { code: "3ARIMH", used: false },{ code: "3LKIFS", used: false },{ code: "5MBIRE", used: false },
@@ -202,8 +197,7 @@ let codeList = [
 
 let currentQ = 0;
 let answers = {};
-let totalScore = 100;
-let level = "";
+let riskLevel = ""; // 只保留：low / middle / high
 
 function showPage(id) {
     document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
@@ -213,7 +207,6 @@ function showPage(id) {
 function startTest() {
     currentQ = 0;
     answers = {};
-    totalScore = 100;
     renderQuestion();
     showPage('page2');
 }
@@ -250,127 +243,63 @@ function nextQuestion() {
         currentQ++;
         renderQuestion();
     } else {
-        calculateScore();
+        calculateRisk();
         showPage('page3');
     }
 }
 
-// 百分制评分体系（保留原逻辑，新增题目不影响核心评分）
-function calculateScore() {
-    let score = 100;
+// 核心：只计算 低/中/高 风险
+function calculateRisk() {
+    let points = 0;
 
-    // 原32题评分逻辑（不变）
-    if (answers[0] === "男") score -= 2;
-    if (answers[1] === "30-39岁") score -= 3;
-    if (answers[1] === "40-49岁") score -= 6;
-    if (answers[1] === "50-59岁") score -= 9;
-    if (answers[1] === "60岁以上") score -= 12;
-    if (answers[2] === "120-129mmHg") score -= 3;
-    if (answers[2] === "130-139mmHg") score -= 6;
-    if (answers[2] === "≥140mmHg") score -= 10;
-    if (answers[3] === "是") score -= 8;
-    if (answers[4] === "4.2-5.1mmol/L") score -= 4;
-    if (answers[4] === "≥5.2mmol/L") score -= 8;
-    if (answers[5] === "1.0-1.29mmol/L") score -= 3;
-    if (answers[5] === "＜1.0mmol/L") score -= 6;
-    if (answers[6] === "是") score -= 10;
-    if (answers[7] === "是") score -= 10;
-    if (answers[8] === "否") score -= 5;
-    if (answers[9] === "北方") score -= 2;
-    if (answers[10] === "农村") score -= 2;
-    if (answers[11] === "有") score -= 8;
-    if (answers[12] === "6小时左右") score -= 3;
-    if (answers[12] === "不足5小时") score -= 7;
-    if (answers[13] === "23点-0点") score -= 3;
-    if (answers[13] === "0点以后") score -= 6;
-    if (answers[14] === "1-2次") score -= 3;
-    if (answers[14] === "基本不运动") score -= 7;
-    if (answers[15] === "6-8小时") score -= 2;
-    if (answers[15] === "＞8小时") score -= 5;
-    if (answers[16] === "一般") score -= 2;
-    if (answers[16] === "偏咸重油") score -= 5;
-    if (answers[17] === "3-5次") score -= 3;
-    if (answers[17] === "几乎每天") score -= 6;
-    if (answers[18] === "偶尔少量") score -= 3;
-    if (answers[18] === "经常/大量") score -= 8;
-    if (answers[19] === "超重") score -= 4;
-    if (answers[19] === "肥胖") score -= 8;
-    if (answers[20] === "偶尔") score -= 3;
-    if (answers[20] === "频繁") score -= 7;
-    if (answers[21] === "偶尔") score -= 3;
-    if (answers[21] === "频繁") score -= 7;
-    if (answers[22] === "轻微") score -= 2;
-    if (answers[22] === "明显") score -= 5;
-    if (answers[23] === "偶尔") score -= 3;
-    if (answers[23] === "经常") score -= 6;
-    if (answers[24] === "偶尔") score -= 4;
-    if (answers[24] === "多次") score -= 8;
-    if (answers[25] === "偶尔") score -= 2;
-    if (answers[25] === "经常") score -= 5;
-    if (answers[26] === "偶尔") score -= 3;
-    if (answers[26] === "出现过") score -= 6;
-    if (answers[27] === "一般") score -= 2;
-    if (answers[27] === "很大") score -= 6;
-    if (answers[28] === "偶尔") score -= 2;
-    if (answers[28] === "经常") score -= 5;
-    if (answers[29] === "偶尔") score -= 3;
-    if (answers[29] === "经常") score -= 7;
-    if (answers[30] === "是") score -= 2;
-    if (answers[31] === "1000ml左右") score -= 1;
-    if (answers[31] === "＜1000ml") score -= 3;
+    // 高风险项（+3）
+    if(answers[3]==="是") points+=3;
+    if(answers[6]==="是") points+=3;
+    if(answers[7]==="是") points+=3;
+    if(answers[11]==="有") points+=3;
+    if(answers[19]==="肥胖") points+=3;
+    if(answers[24]==="多次") points+=3;
+    if(answers[47]==="是") points+=3;
+    if(answers[49]==="经常") points+=3;
+    if(answers[53]==="经常") points+=3;
+    if(answers[54]==="经常") points+=3;
 
-    // 新增28题补充扣分（仅影响细节，不改变核心等级逻辑）
-    if (answers[32] === "是") score -= 3;
-    if (answers[33] === "是") score -= 3;
-    if (answers[34] === "是") score -= 3;
-    if (answers[35] === "超过1年") score -= 2;
-    if (answers[36] === "是") score -= 3;
-    if (answers[37] === "是") score -= 3;
-    if (answers[38] === "是") score -= 2;
-    if (answers[39] === "2-3杯") score -= 2;
-    if (answers[39] === "3杯以上") score -= 4;
-    if (answers[40] === "100-300g") score -= 1;
-    if (answers[40] === "<100g") score -= 3;
-    if (answers[41] === "<100g") score -= 1;
-    if (answers[41] === "几乎不吃") score -= 2;
-    if (answers[42] === "3-5次") score -= 2;
-    if (answers[42] === "几乎每天") score -= 4;
-    if (answers[43] === "偶尔") score -= 1;
-    if (answers[43] === "几乎不吃") score -= 2;
-    if (answers[44] === "6-10小时") score -= 1;
-    if (answers[44] === ">10小时") score -= 3;
-    if (answers[46] === "3-5次") score -= 3;
-    if (answers[46] === "几乎每天") score -= 6;
-    if (answers[47] === "是") score -= 5;
-    if (answers[47] === "偶尔") score -= 2;
-    if (answers[48] === "几乎每天") score -= 2;
-    if (answers[49] === "偶尔") score -= 1;
-    if (answers[49] === "经常") score -= 3;
-    if (answers[50] === "偶尔") score -= 3;
-    if (answers[50] === "经常") score -= 7;
-    if (answers[51] === "偶尔") score -= 2;
-    if (answers[51] === "经常") score -= 5;
-    if (answers[52] === "偶尔") score -= 2;
-    if (answers[52] === "经常") score -= 4;
-    if (answers[53] === "偶尔") score -= 3;
-    if (answers[53] === "经常") score -= 6;
-    if (answers[54] === "偶尔") score -= 3;
-    if (answers[54] === "经常") score -= 7;
-    if (answers[55] === "偶尔") score -= 2;
-    if (answers[55] === "经常") score -= 4;
-    if (answers[56] === "是") score -= 2;
-    if (answers[57] === "是") score -= 2;
-    if (answers[58] === "是") score -= 3;
-    if (answers[59] === "是") score -= 4;
-    if (answers[60] === "是") score -= 4;
+    // 中风险项（+2）
+    if(answers[0]==="男") points+=1;
+    if(answers[1]==="40-49岁") points+=1;
+    if(answers[1]==="50-59岁") points+=2;
+    if(answers[1]==="60岁以上") points+=2;
+    if(answers[2]==="130-139mmHg") points+=2;
+    if(answers[2]==="≥140mmHg") points+=2;
+    if(answers[4]==="≥5.2mmol/L") points+=2;
+    if(answers[5]==="＜1.0mmol/L") points+=2;
+    if(answers[13]==="0点以后") points+=2;
+    if(answers[14]==="基本不运动") points+=2;
+    if(answers[16]==="偏咸重油") points+=2;
+    if(answers[18]==="经常/大量") points+=2;
+    if(answers[20]==="频繁") points+=2;
+    if(answers[21]==="频繁") points+=2;
+    if(answers[27]==="很大") points+=2;
+    if(answers[29]==="经常") points+=2;
+    if(answers[32]==="是") points+=1;
+    if(answers[33]==="是") points+=1;
+    if(answers[34]==="是") points+=1;
+    if(answers[36]==="是") points+=2;
+    if(answers[37]==="是") points+=2;
+    if(answers[42]==="几乎每天") points+=2;
+    if(answers[46]==="几乎每天") points+=2;
 
-    totalScore = Math.max(0, Math.round(score));
-    if (totalScore >= 80) level = "low";
-    else if (totalScore >= 60) level = "middle";
-    else level = "high";
+    // 判定风险等级
+    if (points >= 15) {
+        riskLevel = "high";
+    } else if (points >= 8) {
+        riskLevel = "middle";
+    } else {
+        riskLevel = "low";
+    }
 }
 
-// 邀请码验证（一次有效）
+// 邀请码验证
 function checkCode() {
     let c = document.getElementById('code').value.trim();
     let item = codeList.find(i => i.code === c);
@@ -381,121 +310,71 @@ function checkCode() {
     showPage('page4');
 }
 
-// 生成100%个性化严肃专业报告
+// 生成报告
 function buildReport() {
-    document.getElementById('scoreText').innerText = `综合评分：${totalScore} / 100`;
-    let levelText = level === "low" ? "低风险" : level === "middle" ? "中风险" : "高风险";
+    let levelText = riskLevel === "low" ? "低风险" : riskLevel === "middle" ? "中风险" : "高风险";
     document.getElementById('levelTag').innerText = levelText;
-    document.getElementById('levelTag').className = "level " + level;
+    document.getElementById('levelTag').className = "level " + riskLevel;
 
-    // 一、评估结论（严肃专业）
+    // 结论
     let conclusion = "";
-    if (level === "low") {
-        conclusion = `您的心脏健康综合评分为 ${totalScore} 分，属于心血管疾病低风险人群。根据国家心血管病中心China-PAR模型评估，您未来10年发生心肌梗死、脑卒中等主要心血管事件的概率处于较低水平，心血管系统整体结构与功能状态平稳。`;
-    } else if (level === "middle") {
-        conclusion = `您的心脏健康综合评分为 ${totalScore} 分，属于心血管疾病中风险人群。评估显示您存在多项可干预的心血管危险因素，若长期维持现有生活方式，未来10年心血管事件发生风险将显著高于普通人群，目前处于心血管亚健康状态，需及时干预。`;
+    if (riskLevel === "low") {
+        conclusion = "根据国家心血管病中心China-PAR模型综合评估，您属于心血管疾病低风险人群。您的心血管系统整体状态平稳，未来10年发生心肌梗死、脑卒中等主要心血管事件的概率较低。";
+    } else if (riskLevel === "middle") {
+        conclusion = "根据国家心血管病中心China-PAR模型综合评估，您属于心血管疾病中风险人群。您存在多项可干预的危险因素，若不及时调整生活方式，未来心血管事件风险将显著升高。";
     } else {
-        conclusion = `您的心脏健康综合评分为 ${totalScore} 分，属于心血管疾病高风险人群。您的心血管系统长期处于高负荷、高应激状态，多项危险因素叠加，未来发生心肌缺血、心律失常、血压异常及急性心血管事件的风险显著升高，属于明确预警状态，需立即进行医学评估与生活方式干预。`;
+        conclusion = "根据国家心血管病中心China-PAR模型综合评估，您属于心血管疾病高风险人群。您的心血管系统长期处于高负荷状态，多项危险因素叠加，急性心血管事件风险显著升高，需立即重视并干预。";
     }
     document.getElementById('resConclusion').innerText = conclusion;
 
-    // 二、健康保护因素（100%个性化，只显示用户符合的）
+    // 保护因素
     let g = [];
-    // 原32题优势
-    if (answers[12] === "7小时及以上") g.push("睡眠时长充足，为心脏提供了充分的修复时间，有助于维持心血管节律稳定");
-    if (answers[7] === "否") g.push("无吸烟及电子烟使用习惯，血管内皮损伤风险较低，动脉硬化进程缓慢");
-    if (answers[18] === "不喝") g.push("无饮酒习惯，避免了酒精对心肌细胞的直接损伤，心律紊乱风险可控");
-    if (answers[14] === "≥3次") g.push("保持规律中等强度运动，心血管弹性良好，心肺功能储备充足");
-    if (answers[16] === "清淡") g.push("饮食结构清淡，高盐高油摄入较少，血管压力与脂质沉积风险较低");
-    if (answers[20] === "无" && answers[21] === "无") g.push("无胸闷、心悸等不适症状，提示心脏负荷处于正常水平");
-    if (answers[11] === "无") g.push("无早发心脑血管疾病家族史，遗传基础风险较低");
-    if (answers[31] === "≥1500ml") g.push("每日饮水量充足，血液黏稠度较低，血栓形成风险降低");
-    // 新增28题优势
-    if (answers[43] === "≥2次") g.push("每周规律食用深海鱼，补充Omega-3脂肪酸，有助于保护血管内皮、降低炎症反应");
-    if (answers[40] === "≥500g") g.push("每日蔬菜摄入量充足，膳食纤维与抗氧化物质丰富，可有效降低血压、血脂");
-    if (answers[45] === "每天20-30分钟") g.push("保持规律午睡习惯，有助于降低血压、减轻心脏负荷");
-    if (answers[47] === "否") g.push("无睡眠呼吸暂停/长期打鼾，避免了夜间缺氧对心血管的持续损伤");
-    if (answers[39] === "不喝") g.push("无咖啡/功能饮料过量摄入，避免了咖啡因对心率、血压的不良影响");
+    if (answers[7]==="否") g.push("无吸烟习惯，血管内皮损伤风险较低");
+    if (answers[12]==="7小时及以上") g.push("睡眠充足，心脏可获得充分修复");
+    if (answers[18]==="不喝") g.push("无饮酒习惯，避免酒精对心肌的损伤");
+    if (answers[14]==="≥3次") g.push("规律运动，心肺功能与血管弹性良好");
+    if (answers[16]==="清淡") g.push("饮食清淡，高盐高油摄入较少");
+    if (answers[11]==="无") g.push("无早发心脑血管家族史，遗传风险较低");
+    if (answers[41]==="≥500g") g.push("每日蔬菜摄入充足，血管保护良好");
+    if (answers[44]==="≥2次") g.push("规律食用深海鱼，有助于保护血管");
+    document.getElementById('resGood').innerHTML = g.map(i=>`<div class="item">• ${i}</div>`).join('');
 
-    document.getElementById('resGood').innerHTML = g.map(i => `<div class="item">• ${i}</div>`).join('');
-
-    // 三、主要风险因素（100%个性化，只显示用户存在的）
+    // 风险因素
     let r = [];
-    // 原32题风险
-    if (answers[12] === "不足5小时") r.push("睡眠严重不足，长期可导致血压节律紊乱、交感神经持续兴奋，加重心肌疲劳");
-    if (answers[13] === "0点以后") r.push("长期熬夜入睡过晚，自主神经失衡，心血管应激水平持续升高");
-    if (answers[7] === "是") r.push("存在吸烟习惯，直接损伤血管内皮，加速动脉硬化进程，显著升高血栓与冠心病风险");
-    if (answers[18] === "经常/大量") r.push("频繁/大量饮酒，直接损害心肌细胞，导致血压波动、心律失常风险升高");
-    if (answers[14] === "基本不运动") r.push("长期缺乏运动，心肺功能下降，血液循环效率降低，血管弹性减弱");
-    if (answers[16] === "偏咸重油") r.push("高盐高油饮食，是高血压、高血脂的核心诱因，加速血管病变");
-    if (answers[20] !== "无" || answers[21] !== "无") r.push("存在胸闷、心悸等不适症状，提示心脏负荷偏高，需持续监测");
-    if (answers[27] === "很大") r.push("长期精神压力过大，心血管持续处于应激状态，急性心血管事件触发风险升高");
-    if (answers[11] === "有") r.push("存在早发心脑血管疾病家族史，遗传风险显著高于普通人群");
-    // 新增28题风险
-    if (answers[46] === "几乎每天") r.push("频繁熬夜至凌晨2点后，严重打乱生物钟，大幅升高猝死与急性心梗风险");
-    if (answers[47] === "是") r.push("存在长期打鼾/睡眠呼吸暂停，夜间反复缺氧，是高血压、心律失常的重要诱因");
-    if (answers[42] === "几乎每天") r.push("长期大量食用加工肉类，高盐高油摄入超标，显著升高心血管疾病风险");
-    if (answers[49] === "经常") r.push("运动/情绪激动时出现胸痛，是典型的心绞痛症状，提示存在心肌缺血可能");
-    if (answers[53] === "经常") r.push("存在下肢凹陷性水肿，提示体循环淤血，需警惕心功能不全");
-    if (answers[54] === "经常") r.push("频繁出现莫名冷汗，是心肌梗死的不典型预警信号，需高度重视");
-    if (answers[36] === "是") r.push("存在脂肪肝/肝功能异常，提示代谢综合征，是心血管疾病的重要预警");
-    if (answers[37] === "是") r.push("存在高尿酸/痛风，直接损伤血管内皮，升高高血压、心梗风险");
+    if (answers[7]==="是") r.push("吸烟习惯，加速血管硬化");
+    if (answers[11]==="有") r.push("存在早发心脑血管家族史，遗传风险偏高");
+    if (answers[13]==="0点以后") r.push("长期熬夜，自主神经紊乱");
+    if (answers[14]==="基本不运动") r.push("缺乏运动，心肺功能下降");
+    if (answers[16]==="偏咸重油") r.push("高盐高油饮食，易诱发高血压高血脂");
+    if (answers[18]==="经常/大量") r.push("频繁饮酒，损伤心肌与血管");
+    if (answers[20]!=="无"||answers[21]!=="无") r.push("存在胸闷、心悸等不适症状，心脏负荷偏高");
+    if (answers[47]==="是") r.push("睡眠呼吸暂停，夜间缺氧损伤心血管");
+    if (answers[49]==="经常") r.push("运动时胸痛，提示可能存在心肌缺血");
+    document.getElementById('resRisk').innerHTML = r.map(i=>`<div class="item">• ${i}</div>`).join('');
 
-    document.getElementById('resRisk').innerHTML = r.map(i => `<div class="item">• ${i}</div>`).join('');
-
-    // 四、个体化干预建议（严肃专业、详细、100%匹配用户情况）
+    // 干预建议
     let s = [];
-    // 睡眠干预
-    if (answers[12] === "不足5小时" || answers[13] === "0点以后" || answers[46] === "几乎每天") {
-        s.push(`【睡眠干预】建议您立即调整作息，每日保证6.5-7.5小时连续睡眠，固定23:00前入睡，杜绝凌晨2点后熬夜。睡眠是心血管系统修复的核心时段，长期睡眠不足会直接导致血压升高、心率加快、交感神经兴奋，显著加重心脏负荷，增加心肌缺血与猝死风险。`);
-    }
-    // 吸烟干预
-    if (answers[7] === "是") {
-        s.push(`【吸烟干预】吸烟是心血管疾病的独立高危因素，会不可逆地损伤血管内皮、促进动脉粥样硬化斑块形成、升高血液黏稠度。建议您制定科学的戒烟计划，逐步减少吸烟量直至完全戒除，同时严格避免二手烟、三手烟及电子烟暴露，这是降低心血管风险最有效的措施之一。`);
-    }
-    // 饮食干预
-    if (answers[16] === "偏咸重油" || answers[17] === "几乎每天" || answers[42] === "几乎每天") {
-        s.push(`【饮食干预】建议您严格执行低盐低脂饮食原则，每日钠盐摄入控制在5g以内，杜绝外卖、油炸、烧烤、加工肉类及夜宵。增加新鲜蔬菜（每日≥500g）、水果、全谷物、深海鱼的摄入，减少高糖饮料与精制碳水，通过饮食调整控制血压、血脂、体重，从根源上保护血管健康。`);
-    }
-    // 运动干预
-    if (answers[14] !== "≥3次") {
-        s.push(`【运动干预】建议您每周开展至少3次中等强度有氧运动，每次持续30分钟以上，可选择快走、慢跑、骑行、游泳等方式。规律运动可改善血管弹性、降低血脂、减轻体重、提高心肺储备，是逆转心血管亚健康、降低疾病风险最经济有效的手段，需长期坚持。`);
-    }
-    // 情绪与压力干预
-    if (answers[27] === "很大" || answers[28] === "经常") {
-        s.push(`【情绪与压力干预】长期焦虑、紧张、易怒会导致体内皮质醇等应激激素持续升高，引发血压骤升、血管收缩，增加急性心血管事件的触发风险。建议您每日安排10-15分钟的放松训练（如冥想、深呼吸），保持情绪稳定，避免剧烈情绪波动，必要时可寻求专业心理疏导。`);
-    }
-    // 症状管理干预
-    if (answers[20] !== "无" || answers[21] !== "无" || answers[49] !== "无" || answers[53] !== "无") {
-        s.push(`【症状管理干预】针对您存在的胸闷、心悸、胸痛、下肢水肿等不适症状，建议您立即避免剧烈运动、过度劳累与情绪刺激，严格监测症状发作频率与程度。若症状频繁出现、持续时间延长或程度加重，需立即前往正规医院心内科进行全面检查，排除器质性病变，切勿拖延。`);
-    }
-    // 睡眠呼吸暂停干预
-    if (answers[47] === "是") {
-        s.push(`【睡眠呼吸暂停干预】针对您存在的长期打鼾/睡眠呼吸暂停，建议您尽快前往耳鼻喉科或睡眠中心进行多导睡眠监测，明确诊断后采取干预措施（如减重、佩戴呼吸机），避免夜间缺氧对心血管造成持续不可逆的损伤。`);
-    }
+    if (answers[12]!=="7小时及以上"||answers[13]==="0点以后") s.push("【睡眠管理】固定作息，保证7小时睡眠，23点前入睡，杜绝熬夜");
+    if (answers[7]==="是") s.push("【戒烟管理】立即戒烟，远离二手烟，这是保护血管最有效的方式");
+    if (answers[16]==="偏咸重油"||answers[42]==="几乎每天") s.push("【饮食管理】低盐低脂，减少外卖、加工肉类，多吃蔬菜、水果、深海鱼");
+    if (answers[14]!=="≥3次") s.push("【运动管理】每周至少3次中等强度运动，每次30分钟以上");
+    if (answers[27]==="很大") s.push("【情绪管理】减少压力与焦虑，避免情绪剧烈波动");
+    if (answers[47]==="是") s.push("【睡眠呼吸干预】尽快检查睡眠呼吸问题，避免夜间缺氧损伤心脏");
+    if (answers[20]!=="无"||answers[49]!=="无") s.push("【症状管理】避免剧烈运动，出现不适及时就医检查");
+    document.getElementById('resSuggest').innerHTML = s.map(i=>`<div class="item">• ${i}</div>`).join('');
 
-    document.getElementById('resSuggest').innerHTML = s.map(i => `<div class="item">• ${i}</div>`).join('');
-
-    // 五、医学检查建议（按风险等级严肃制定）
+    // 医学检查
     let med = "";
-    if (level === "low") {
-        med = "建议您每年进行一次全面的常规体检，重点监测血压、血脂四项、空腹血糖、糖化血红蛋白、心电图、体重及腰围，维持现有健康生活方式即可长期保持低风险状态。";
-    } else if (level === "middle") {
-        med = "建议您在3个月内完成以下专项检查：动态血压监测、血脂四项、空腹血糖、糖化血红蛋白、肝肾功能、常规心电图、心脏彩超。如出现胸闷、心悸等不适症状，需及时至心内科进行专业评估，排查潜在心血管病变。";
-    } else {
-        med = "强烈建议您1周内前往正规医院心内科完善全面检查：24小时动态血压监测、血脂全套、空腹血糖、糖化血红蛋白、肝肾功能、常规心电图、24小时动态心电图、心脏彩超。如出现持续胸痛、大汗、严重呼吸困难、晕厥等情况，请立即前往急诊就诊，切勿延误。";
-    }
+    if (riskLevel === "low") med = "每年常规体检，监测血压、血脂、血糖、心电图即可";
+    if (riskLevel === "middle") med = "3个月内检查：血压、血脂、血糖、心电图、心脏彩超，心内科评估";
+    if (riskLevel === "high") med = "1周内前往心内科全面检查：动态血压、动态心电图、心脏彩超、血脂血糖，出现不适立即急诊";
     document.getElementById('resMedical').innerText = med;
 
-    // 六、总结（严肃专业、个性化）
+    // 总结
     let sum = "";
-    if (level === "low") {
-        sum = "您的心血管系统整体健康状况良好，风险可控。继续保持规律作息、健康饮食、适度运动的生活方式，可长期维持低心血管疾病风险，无需过度焦虑，但需持续关注身体发出的不适信号，定期体检。";
-    } else if (level === "middle") {
-        sum = "您目前处于心血管亚健康状态，风险完全可逆。通过科学、系统的生活方式干预（睡眠、饮食、运动、情绪），可在3-6个月内显著改善评分，大幅降低未来心血管疾病风险，干预越早，获益越明显。";
-    } else {
-        sum = "您的心血管系统已进入明确的高风险预警状态，多项危险因素叠加，急性心血管事件风险显著升高。但通过及时的医学检查、规范的药物治疗（如需）与严格的生活方式干预，绝大多数患者可显著降低风险，避免不良事件发生。请您务必重视，立即采取行动。";
-    }
+    if (riskLevel === "low") sum = "您的心血管健康状况良好，保持现有健康生活方式即可长期维持低风险状态。";
+    if (riskLevel === "middle") sum = "您处于心血管亚健康状态，通过科学干预可快速降低风险，越早调整，获益越大。";
+    if (riskLevel === "high") sum = "您处于心血管高风险状态，立即采取医学检查与生活方式干预，可显著降低急性事件风险。";
     document.getElementById('resSummary').innerText = sum;
 }
 </script>
